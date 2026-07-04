@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LeadStatus {
+  NEW         @map("New")
+  CONTACTED   @map("Contacted")
+  QUALIFIED   @map("Qualified")
+  FOLLOW_UP   @map("Follow-Up")
+  LOST        @map("Lost")
+}
+
+model Source {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+
+  createdAt DateTime @default(now())
+
+  leads Lead[]
+}
+
+model Lead {
+  id                String      @id
+  firstName         String
+  lastName          String
+
+  email             String
+  phone             String
+
+  vehicleOfInterest String
+
+  status            LeadStatus
+
+  dateReceived      DateTime
+
+  sourceId          Int
+
+  source            Source @relation(fields: [sourceId], references: [id])
+
+  statusHistory     StatusHistory[]
+
+  createdAt         DateTime @default(now())
+
+  updatedAt         DateTime @updatedAt
+
+  @@index([status])
+
+  @@index([email])
+
+  @@index([lastName])
+
+  @@index([sourceId])
+
+  @@index([dateReceived])
+}
+
+model StatusHistory {
+
+  id Int @id @default(autoincrement())
+
+  leadId String
+
+  fromStatus LeadStatus?
+
+  toStatus LeadStatus
+
+  changedAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+}
