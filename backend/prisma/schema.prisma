@@ -1,9 +1,10 @@
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 enum LeadStatus {
@@ -12,19 +13,22 @@ enum LeadStatus {
   QUALIFIED   @map("Qualified")
   FOLLOW_UP   @map("Follow-Up")
   LOST        @map("Lost")
+
+  @@map("lead_status")
 }
 
 model Source {
   id        Int      @id @default(autoincrement())
   name      String   @unique
-
   createdAt DateTime @default(now())
 
-  leads Lead[]
+  leads Lead[] @relation("SourceLeads")
+
+  @@map("sources")
 }
 
 model Lead {
-  id                String      @id
+  id                String      @id     @default(uuid())      @db.Uuid
   firstName         String
   lastName          String
 
@@ -39,7 +43,7 @@ model Lead {
 
   sourceId          Int
 
-  source            Source @relation(fields: [sourceId], references: [id])
+  source Source @relation("SourceLeads", fields: [sourceId], references: [id])
 
   statusHistory     StatusHistory[]
 
@@ -51,26 +55,34 @@ model Lead {
 
   @@index([email])
 
+  @@index([firstName])
+
   @@index([lastName])
+
+  @@index([firstName, lastName])
 
   @@index([sourceId])
 
   @@index([dateReceived])
+
+  @@map("leads")
 }
 
 model StatusHistory {
 
   id Int @id @default(autoincrement())
 
-  leadId String
+  leadId String @db.Uuid
 
   fromStatus LeadStatus?
 
   toStatus LeadStatus
 
-  changedAt DateTime @default(now())
+  createdAt DateTime @default(now())
 
   lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
   @@index([leadId])
+
+  @@map("status_history")
 }

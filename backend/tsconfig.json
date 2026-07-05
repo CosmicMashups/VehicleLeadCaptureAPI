@@ -1,21 +1,28 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
 
-    "strict": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
 
-    "rootDir": "./src",
-
+    "rootDir": ".",
     "outDir": "./dist",
 
+    "strict": true,
     "esModuleInterop": true,
 
-    "forceConsistentCasingInFileNames": true,
+    "types": ["node"],
 
     "skipLibCheck": true
   },
 
-  "include": ["src"]
+  "include": [
+    "src",
+    "prisma"
+  ],
+
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }
