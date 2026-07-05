@@ -2,8 +2,11 @@ import { Router } from "express";
 
 import { leadController } from "./lead.controller";
 import { asyncHandler } from "../../middleware/asyncHandler";
+import { requireAuth, requireRoles } from "../../middleware/auth.middleware";
 
 const router = Router();
+
+router.use(requireAuth);
 
 router.get(
     "/",
@@ -14,6 +17,8 @@ router.get(
     "/:id",
     asyncHandler(leadController.getLead.bind(leadController))
 );
+
+router.use(requireRoles("ADMIN", "MANAGER"));
 
 router.post(
     "/",

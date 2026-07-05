@@ -13,6 +13,7 @@ import {
 } from "./lead.schema";
 
 import { NotFoundError } from "../../errors/NotFoundError";
+import { cache } from "../../lib/cache";
 
 import {
     leadInclude,
@@ -160,46 +161,58 @@ export class LeadService {
             sortOrder,
         } = query;
 
-        const where = this.buildSearchFilter(query);
+        return cache.getOrSet(
+            "leads",
+            `list:${JSON.stringify(query)}`,
+            60,
+            async () => {
+                const where = this.buildSearchFilter(query);
 
-        const [total, leads] = await executePrisma(() =>
-            prisma.$transaction([
-                prisma.lead.count({
-                    where,
-                }),
+                const [total, leads] = await executePrisma(() =>
+                    prisma.$transaction([
+                        prisma.lead.count({
+                            where,
+                        }),
 
-                prisma.lead.findMany({
-                    where,
+                        prisma.lead.findMany({
+                            where,
 
-                    include: leadInclude,
+                            include: leadInclude,
 
-                    orderBy: {
-                        [sortBy]: sortOrder,
+                            orderBy: {
+                                [sortBy]: sortOrder,
+                            },
+
+                            skip: (page - 1) * limit,
+
+                            take: limit,
+                        }),
+                    ])
+                );
+
+                return {
+                    data: leads,
+
+                    meta: {
+                        total,
+                        page,
+                        limit,
+                        totalPages: Math.ceil(total / limit),
                     },
-
-                    skip: (page - 1) * limit,
-
-                    take: limit,
-                }),
-            ])
+                };
+            }
         );
-
-        return {
-            data: leads,
-
-            meta: {
-                total,
-                page,
-                limit,
-                totalPages: Math.ceil(total / limit),
-            },
-        };
     }
 
     async getLead(
         id: string
     ): Promise<LeadDetails> {
-        return this.findLeadDetailsOrThrow(id);
+        return cache.getOrSet(
+            "leads",
+            `detail:${id}`,
+            300,
+            () => this.findLeadDetailsOrThrow(id)
+        );
     }
 
     async createLead(
@@ -238,7 +251,11 @@ export class LeadService {
 
                 return lead;
             })
-        );
+        ).then(async (lead) => {
+            await cache.invalidateNamespace("leads");
+
+            return lead;
+        });
     }
 
     async updateLead(
@@ -286,7 +303,7 @@ export class LeadService {
             }),
         };
 
-        return executePrisma(() =>
+        const lead = await executePrisma(() =>
             prisma.lead.update({
                 where: {
                     id,
@@ -297,6 +314,10 @@ export class LeadService {
                 include: leadInclude,
             })
         );
+
+        await cache.invalidateNamespace("leads");
+
+        return lead;
     }
 
     async updateStatus(
@@ -333,7 +354,11 @@ export class LeadService {
 
                 return updatedLead;
             })
-        );
+        ).then(async (updatedLead) => {
+            await cache.invalidateNamespace("leads");
+
+            return updatedLead;
+        });
     }
 
     async deleteLead(
@@ -348,6 +373,8 @@ export class LeadService {
                 },
             })
         );
+
+        await cache.invalidateNamespace("leads");
     }
 }
 

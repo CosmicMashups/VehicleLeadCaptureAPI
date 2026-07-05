@@ -13,15 +13,29 @@ export const swaggerSpec = swaggerJsdoc({
 
         servers: [
             {
-                url: "http://localhost:3000/api/v1",
+                url: "http://localhost:3000/api",
                 description: "Development Server",
             },
         ],
+
+        components: {
+            securitySchemes: {
+                bearerAuth: {
+                    type: "http",
+                    scheme: "bearer",
+                    bearerFormat: "JWT",
+                },
+            },
+        },
 
         tags: [
             {
                 name: "Leads",
                 description: "Lead management endpoints",
+            },
+            {
+                name: "Auth",
+                description: "Authentication endpoints",
             },
         ],
     },

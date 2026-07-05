@@ -7,6 +7,15 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  ADMIN     @map("ADMIN")
+  MANAGER   @map("MANAGER")
+  SALES_REP @map("SALES_REP")
+  ANALYST   @map("ANALYST")
+
+  @@map("user_role")
+}
+
 enum LeadStatus {
   NEW         @map("New")
   CONTACTED   @map("Contacted")
@@ -25,6 +34,17 @@ model Source {
   leads Lead[] @relation("SourceLeads")
 
   @@map("sources")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("users")
 }
 
 model Lead {
