@@ -11,13 +11,14 @@ export const STATUS_LABELS: Record<LeadStatus, string> = {
 /** Tailwind class triplets per status, sourced from the CSS variables in src/index.css. */
 export const STATUS_COLORS: Record<
   LeadStatus,
-  { bg: string; text: string; border: string; rail: string; dot: string }
+  { bg: string; text: string; border: string; rail: string; top: string; dot: string }
 > = {
   NEW: {
     bg: "bg-status-new-bg",
     text: "text-status-new",
     border: "border-status-new-border",
     rail: "border-l-status-new",
+    top: "border-t-status-new",
     dot: "bg-status-new",
   },
   CONTACTED: {
@@ -25,6 +26,7 @@ export const STATUS_COLORS: Record<
     text: "text-status-contacted",
     border: "border-status-contacted-border",
     rail: "border-l-status-contacted",
+    top: "border-t-status-contacted",
     dot: "bg-status-contacted",
   },
   QUALIFIED: {
@@ -32,6 +34,7 @@ export const STATUS_COLORS: Record<
     text: "text-status-qualified",
     border: "border-status-qualified-border",
     rail: "border-l-status-qualified",
+    top: "border-t-status-qualified",
     dot: "bg-status-qualified",
   },
   FOLLOW_UP: {
@@ -39,6 +42,7 @@ export const STATUS_COLORS: Record<
     text: "text-status-follow-up",
     border: "border-status-follow-up-border",
     rail: "border-l-status-follow-up",
+    top: "border-t-status-follow-up",
     dot: "bg-status-follow-up",
   },
   LOST: {
@@ -46,17 +50,9 @@ export const STATUS_COLORS: Record<
     text: "text-status-lost",
     border: "border-status-lost-border",
     rail: "border-l-status-lost",
+    top: "border-t-status-lost",
     dot: "bg-status-lost",
   },
-}
-
-/** Raw hex equivalents for Recharts, which cannot consume Tailwind utility classes directly. Kept in sync with the CSS custom properties in src/index.css. */
-export const STATUS_HEX: Record<LeadStatus, string> = {
-  NEW: "#3049e8",
-  CONTACTED: "#b8752b",
-  QUALIFIED: "#1c8a5e",
-  FOLLOW_UP: "#6b46e0",
-  LOST: "#c4433d",
 }
 
 export const ROLE_LABELS: Record<string, string> = {

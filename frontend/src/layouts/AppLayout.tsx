@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Car, LayoutDashboard, LogOut, Menu, Users } from "lucide-react"
+import { Car, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Users } from "lucide-react"
 import { NavLink, Outlet, useNavigate } from "react-router-dom"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -23,33 +23,22 @@ const NAV_ITEMS = [
   { to: "/leads", label: "Leads", icon: Users },
 ]
 
-function HorizontalNav() {
+function BrandMark() {
   return (
-    <nav className="hidden items-center gap-1 md:flex">
-      {NAV_ITEMS.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          className={({ isActive }) =>
-            cn(
-              "flex items-center gap-2 border-b-2 border-transparent px-3 py-4.5 text-sm font-medium transition-colors",
-              isActive
-                ? "border-b-primary text-sidebar-accent-foreground"
-                : "text-sidebar-foreground/60 hover:text-sidebar-accent-foreground",
-            )
-          }
-        >
-          <item.icon className="size-4" />
-          {item.label}
-        </NavLink>
-      ))}
-    </nav>
+    <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-4">
+      <div className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+        <Car className="size-4" />
+      </div>
+      <span className="font-display text-[15px] font-medium tracking-tight text-sidebar-accent-foreground">
+        Vehicle Leads
+      </span>
+    </div>
   )
 }
 
-function MobileNavList({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <nav className="flex flex-col gap-0.5 px-3">
+    <nav className="flex flex-col gap-0.5 px-3 py-4">
       {NAV_ITEMS.map((item) => (
         <NavLink
           key={item.to}
@@ -72,20 +61,7 @@ function MobileNavList({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-function BrandMark() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <Car className="size-4" />
-      </div>
-      <span className="font-display hidden text-[15px] font-medium tracking-tight text-sidebar-accent-foreground sm:inline">
-        Vehicle Lead Capture
-      </span>
-    </div>
-  )
-}
-
-function UserMenu() {
+function AccountSwitcher() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -99,21 +75,27 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          className="gap-2 px-2 text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+        <button
+          type="button"
+          className="flex w-full items-center gap-2.5 border-t border-sidebar-border px-3 py-3 text-left transition-colors hover:bg-sidebar-accent/60"
         >
-          <Avatar className="size-7">
+          <Avatar className="size-8">
             <AvatarFallback className="bg-sidebar-accent text-[11px] text-sidebar-accent-foreground">
               {initials(user.email, "")}
             </AvatarFallback>
           </Avatar>
-          <span className="hidden text-sm font-medium lg:inline">
-            {user.email}
-          </span>
-        </Button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-sidebar-accent-foreground">
+              {user.email}
+            </p>
+            <p className="truncate text-xs text-sidebar-foreground/50">
+              {ROLE_LABELS[user.role] ?? user.role}
+            </p>
+          </div>
+          <ChevronsUpDown className="size-4 shrink-0 text-sidebar-foreground/40" />
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="start" side="top" className="w-56">
         <DropdownMenuLabel>
           <div className="flex flex-col gap-0.5">
             <span className="truncate text-sm font-medium">{user.email}</span>
@@ -132,45 +114,60 @@ function UserMenu() {
   )
 }
 
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="flex h-full w-full min-w-0 flex-col bg-sidebar text-sidebar-foreground">
+      <BrandMark />
+      <div className="flex-1 overflow-y-auto">
+        <NavLinks onNavigate={onNavigate} />
+      </div>
+      <AccountSwitcher />
+      <p className="px-4 py-2 font-mono text-[10px] tracking-wide text-sidebar-foreground/30">
+        v1.0.0 · production
+      </p>
+    </div>
+  )
+}
+
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border bg-sidebar px-4 text-sidebar-foreground md:px-6">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground md:hidden"
-          onClick={() => setMobileNavOpen(true)}
-          aria-label="Open navigation menu"
-        >
-          <Menu className="size-5" />
-        </Button>
-
-        <BrandMark />
-
-        <div className="ml-4 h-full">
-          <HorizontalNav />
-        </div>
-
-        <div className="flex-1" />
-        <UserMenu />
-      </header>
+    <div className="min-h-svh bg-background">
+      {/* Fixed, independent of content sizing — the content column reserves
+          space for it with a fixed padding-left below, rather than relying on
+          flexbox to divide the row correctly. This can't overlap regardless
+          of what any descendant's content does. */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-52 border-r border-sidebar-border md:flex">
+        <SidebarContent />
+      </aside>
 
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent side="left" className="w-64 bg-sidebar p-0 text-sidebar-foreground">
+        <SheetContent side="left" className="w-52 border-sidebar-border p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <div className="flex h-14 items-center px-4">
-            <BrandMark />
-          </div>
-          <MobileNavList onNavigate={() => setMobileNavOpen(false)} />
+          <SidebarContent onNavigate={() => setMobileNavOpen(false)} />
         </SheetContent>
       </Sheet>
 
-      <main className="flex-1 overflow-y-auto p-4 md:p-6">
-        <Outlet />
-      </main>
+      <div className="flex min-h-svh flex-col md:pl-52">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+          >
+            <Menu className="size-5" />
+          </Button>
+          <span className="font-display text-[15px] font-medium tracking-tight">
+            Vehicle Lead Capture
+          </span>
+        </header>
+
+        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

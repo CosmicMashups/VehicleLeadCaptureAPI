@@ -3,12 +3,12 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import { PageHeader } from "@/components/shared/PageHeader"
 import { LeadFormDialog } from "@/features/leads/components/LeadFormDialog"
+import { KpiRow } from "@/features/dashboard/components/KpiRow"
 import { LeadsOverTimeChart } from "@/features/dashboard/components/LeadsOverTimeChart"
+import { PipelineFunnel } from "@/features/dashboard/components/PipelineFunnel"
 import { QuickActions } from "@/features/dashboard/components/QuickActions"
 import { RecentActivityList } from "@/features/dashboard/components/RecentActivityList"
 import { SourceBreakdownChart } from "@/features/dashboard/components/SourceBreakdownChart"
-import { StatusBreakdownChart } from "@/features/dashboard/components/StatusBreakdownChart"
-import { SummaryCards } from "@/features/dashboard/components/SummaryCards"
 import { useDashboardSummary } from "@/features/dashboard/hooks/useDashboardSummary"
 
 export function DashboardPage() {
@@ -20,7 +20,7 @@ export function DashboardPage() {
     <div>
       <PageHeader
         title="Dashboard"
-        description="Overview of your vehicle sales lead pipeline."
+        description="Pipeline health and recent lead activity."
         actions={
           <QuickActions
             onCreate={() => setCreateOpen(true)}
@@ -30,12 +30,13 @@ export function DashboardPage() {
       />
 
       <div className="space-y-4">
-        <SummaryCards summary={summary} isLoading={isLoading} />
+        <KpiRow summary={summary} isLoading={isLoading} />
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          <StatusBreakdownChart summary={summary} isLoading={isLoading} />
-          <SourceBreakdownChart summary={summary} isLoading={isLoading} />
+        <PipelineFunnel summary={summary} isLoading={isLoading} />
+
+        <div className="grid gap-4 lg:grid-cols-2">
           <LeadsOverTimeChart summary={summary} isLoading={isLoading} />
+          <SourceBreakdownChart summary={summary} isLoading={isLoading} />
         </div>
 
         <RecentActivityList summary={summary} isLoading={isLoading} />

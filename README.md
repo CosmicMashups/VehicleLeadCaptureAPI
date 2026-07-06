@@ -259,6 +259,14 @@ Access Swagger UI at: `http://localhost:3000/docs`
 ### Authentication
 Login at `POST /api/v1/auth/login` with one of the seeded users from `prisma/seed.ts`.
 
+**Sample credentials** (all use the password `Password123!`):
+
+| Email | Role |
+|-------|------|
+| `admin@vehicleleadcapture.com` | ADMIN |
+| `manager@vehicleleadcapture.com` | MANAGER |
+| `analyst@vehicleleadcapture.com` | ANALYST |
+
 ### Metrics
 Prometheus metrics are exposed at `GET /metrics` for scraping and Grafana dashboards.
 
