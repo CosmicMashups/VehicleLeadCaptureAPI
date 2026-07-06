@@ -5,6 +5,7 @@ import compression from "compression";
 import rateLimit from "express-rate-limit";
 import { httpLogger } from "./middleware/logger.middleware";
 import { metricsMiddleware } from "./middleware/metrics.middleware";
+import { requestIdMiddleware } from "./middleware/requestId.middleware";
 import { env } from "./config/env";
 
 import routes from "./routes";
@@ -20,11 +21,43 @@ const app = express();
 app.set("trust proxy", 1);
 
 // Global middleware
-app.use(cors());
-app.use(helmet());
+app.use(
+    cors({
+        origin: env.CORS_ORIGINS,
+        credentials: true,
+        exposedHeaders: ["X-Request-ID"],
+    })
+);
+app.use(
+    helmet({
+        contentSecurityPolicy: {
+            useDefaults: true,
+            directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'"],
+                styleSrc: ["'self'", "'unsafe-inline'"],
+                imgSrc: ["'self'", "data:"],
+                connectSrc: ["'self'"],
+                objectSrc: ["'none'"],
+                baseUri: ["'self'"],
+                frameAncestors: ["'self'"],
+            },
+        },
+        referrerPolicy: {
+            policy: "no-referrer",
+        },
+        crossOriginResourcePolicy: {
+            policy: "same-origin",
+        },
+        crossOriginOpenerPolicy: {
+            policy: "same-origin",
+        },
+    })
+);
 app.use(compression());
 app.use(express.json());
 app.use(httpLogger);
+app.use(requestIdMiddleware);
 app.use(metricsMiddleware);
 
 const apiLimiter = rateLimit({

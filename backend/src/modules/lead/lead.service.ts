@@ -215,6 +215,12 @@ export class LeadService {
         );
     }
 
+    async getLeadFresh(
+        id: string
+    ): Promise<LeadDetails> {
+        return this.findLeadDetailsOrThrow(id);
+    }
+
     async createLead(
         data: CreateLeadDTO
     ): Promise<LeadWithSource> {

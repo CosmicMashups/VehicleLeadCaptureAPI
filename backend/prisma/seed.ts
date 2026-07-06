@@ -2,6 +2,7 @@ import { PrismaClient, LeadStatus } from "@prisma/client";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import bcrypt from "bcryptjs";
 import { logger } from "../src/lib/logger";
 
 const prisma = new PrismaClient();
@@ -28,6 +29,43 @@ const statusMap: Record<string, LeadStatus> = {
   "Follow-Up": LeadStatus.FOLLOW_UP,
   Lost: LeadStatus.LOST,
 };
+
+const demoUsers = [
+  {
+    email: "admin@vehicleleadcapture.com",
+    password: "Password123!",
+    role: "ADMIN" as const,
+  },
+  {
+    email: "manager@vehicleleadcapture.com",
+    password: "Password123!",
+    role: "MANAGER" as const,
+  },
+  {
+    email: "analyst@vehicleleadcapture.com",
+    password: "Password123!",
+    role: "ANALYST" as const,
+  },
+];
+
+async function seedDemoUsers() {
+  for (const user of demoUsers) {
+    await prisma.user.upsert({
+      where: {
+        email: user.email,
+      },
+      update: {
+        passwordHash: await bcrypt.hash(user.password, 10),
+        role: user.role,
+      },
+      create: {
+        email: user.email,
+        passwordHash: await bcrypt.hash(user.password, 10),
+        role: user.role,
+      },
+    });
+  }
+}
 
 async function loadDataset(): Promise<LeadJSON[]> {
   logger.info(
@@ -89,6 +127,10 @@ async function loadDataset(): Promise<LeadJSON[]> {
 
 async function main() {
   logger.info("Starting database seed.");
+
+  await seedDemoUsers();
+
+  logger.info("Demo users seeded successfully.");
 
   const existing = await prisma.lead.count();
 

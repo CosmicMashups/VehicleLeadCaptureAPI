@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 
 import app from "../../app";
+import { testUsers } from "../helpers/testDatabase";
 
 const leadPayload = {
     firstName: "John",
@@ -18,8 +19,16 @@ const leadPayload = {
 async function createLead(
     overrides: Partial<typeof leadPayload> = {}
 ) {
+    const login = await request(app)
+        .post("/api/v1/auth/login")
+        .send({
+            email: testUsers.admin.email,
+            password: testUsers.admin.password,
+        });
+
     return request(app)
         .post("/api/leads")
+        .set("Authorization", `Bearer ${login.body.data.token}`)
         .send({
             ...leadPayload,
             ...overrides,
@@ -30,15 +39,25 @@ describe("GET /api/leads", () => {
     it("returns paginated leads", async () => {
         await createLead();
 
-        const response = await request(app)
-            .get("/api/leads");
+        const login = await request(app)
+            .post("/api/v1/auth/login")
+            .send({
+                email: testUsers.admin.email,
+                password: testUsers.admin.password,
+            });
 
-        expect(response.status).toBe(200);
-        expect(response.body.success).toBe(true);
-        expect(Array.isArray(response.body.data)).toBe(true);
-        expect(response.body.data).toHaveLength(1);
-        expect(response.body.data[0].email).toBe("john@test.com");
-        expect(response.body.meta).toMatchObject({
+        expect(login.status).toBe(200);
+
+        const authenticatedResponse = await request(app)
+            .get("/api/v1/leads")
+            .set("Authorization", `Bearer ${login.body.data.token}`);
+
+        expect(authenticatedResponse.status).toBe(200);
+        expect(authenticatedResponse.body.success).toBe(true);
+        expect(Array.isArray(authenticatedResponse.body.data)).toBe(true);
+        expect(authenticatedResponse.body.data).toHaveLength(1);
+        expect(authenticatedResponse.body.data[0].email).toBe("john@test.com");
+        expect(authenticatedResponse.body.meta).toMatchObject({
             total: 1,
             page: 1,
             limit: 10,
@@ -69,8 +88,16 @@ describe("POST /api/leads", () => {
 
 describe("GET /api/leads/:id", () => {
     it("returns 404 for missing lead", async () => {
+        const login = await request(app)
+            .post("/api/v1/auth/login")
+            .send({
+                email: testUsers.admin.email,
+                password: testUsers.admin.password,
+            });
+
         const response = await request(app)
-            .get("/api/leads/11111111-1111-4111-8111-111111111111");
+            .get("/api/v1/leads/11111111-1111-4111-8111-111111111111")
+            .set("Authorization", `Bearer ${login.body.data.token}`);
 
         expect(response.status).toBe(404);
         expect(response.body.success).toBe(false);
@@ -82,8 +109,16 @@ describe("PATCH /api/leads/:id/status", () => {
         const created = await createLead();
         const leadId = created.body.data.id;
 
+        const login = await request(app)
+            .post("/api/v1/auth/login")
+            .send({
+                email: testUsers.admin.email,
+                password: testUsers.admin.password,
+            });
+
         const response = await request(app)
-            .patch(`/api/leads/${leadId}/status`)
+            .patch(`/api/v1/leads/${leadId}/status`)
+            .set("Authorization", `Bearer ${login.body.data.token}`)
             .send({
                 status: "CONTACTED",
             });
@@ -98,13 +133,24 @@ describe("DELETE /api/leads/:id", () => {
         const created = await createLead();
         const leadId = created.body.data.id;
 
-        const response = await request(app)
-            .delete(`/api/leads/${leadId}`);
+        const login = await request(app)
+            .post("/api/v1/auth/login")
+            .send({
+                email: testUsers.admin.email,
+                password: testUsers.admin.password,
+            });
 
-        expect(response.status).toBe(204);
+        expect(login.status).toBe(200);
+
+        const authorizedDelete = await request(app)
+            .delete(`/api/v1/leads/${leadId}`)
+            .set("Authorization", `Bearer ${login.body.data.token}`);
+
+        expect(authorizedDelete.status).toBe(204);
 
         const missing = await request(app)
-            .get(`/api/leads/${leadId}`);
+            .get(`/api/v1/leads/${leadId}`)
+            .set("Authorization", `Bearer ${login.body.data.token}`);
 
         expect(missing.status).toBe(404);
     });

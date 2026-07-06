@@ -28,8 +28,18 @@ This system serves as a centralized platform for automotive dealerships and sale
 ### Security & Middleware
 - **Helmet**: HTTP header security
 - **CORS**: Cross-origin resource sharing
+- **JWT Auth**: Bearer tokens with role-based access control
+- **Rate Limiting**: Request throttling for API and auth endpoints
+- **Compression**: Response compression for faster payload delivery
 - **Pino**: Structured logging with HTTP middleware
+- **Redis**: Cache layer for frequently accessed lead queries
 - **Zod**: Runtime schema validation
+
+### Observability & Deployment
+- **Prometheus**: `/metrics` endpoint for scraping request, cache, and auth metrics
+- **Grafana**: Provisioned dashboard for API and cache health
+- **Docker**: Production-ready container image and compose stack
+- **Deployment Targets**: Render, Railway, Fly.io, and AWS ECS friendly layout
 
 ### Documentation & APIs
 - **Swagger/OpenAPI**: Interactive API documentation
@@ -75,12 +85,20 @@ This system serves as a centralized platform for automotive dealerships and sale
 - Comprehensive error handling with meaningful error codes
 - OpenAPI 3.0 documentation with interactive Swagger UI
 - Request validation using schema validation
+- Versioned API lifecycle with `/api/v1` as the primary contract and `/api` compatibility routing for legacy clients
 
 ### 6. **Production-Ready Features**
 - Structured logging with request tracking
+- Request ID propagation for `X-Request-ID`
 - Security headers via Helmet
+- JWT authentication and role-based authorization
+- Rate limiting on public and login endpoints with `429 Too Many Requests`
+- Compression for API responses
+- Redis caching for frequent lead reads
+- Prometheus metrics and Grafana dashboards
+- Graceful shutdown on termination signals
 - CORS configuration for multi-domain deployment
-- Environment-based configuration
+- Validated environment-based configuration
 - Health check endpoint
 - Graceful error handling
 
@@ -193,6 +211,22 @@ vehicle-lead-capture/
    ```
    Server runs on `http://localhost:3000`
 
+### Required Environment Variables
+
+Add these to `backend/.env` for local development and deployment:
+
+```env
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgresql://user:password@localhost:5432/vehicle_leads
+JWT_SECRET=replace-with-a-long-random-secret
+JWT_EXPIRES_IN=1h
+REDIS_URL=redis://localhost:6379
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX=100
+AUTH_RATE_LIMIT_MAX=5
+```
+
 ---
 
 ## Development Scripts
@@ -216,15 +250,24 @@ vehicle-lead-capture/
 
 ### Base URL
 ```
-http://localhost:3000/api
+http://localhost:3000/api/v1
 ```
 
 ### Interactive Documentation
 Access Swagger UI at: `http://localhost:3000/docs`
 
+### Authentication
+Login at `POST /api/v1/auth/login` with one of the seeded users from `prisma/seed.ts`.
+
+### Metrics
+Prometheus metrics are exposed at `GET /metrics` for scraping and Grafana dashboards.
+
+### Request Correlation
+Every response includes `X-Request-ID`. Provide that value when reporting an issue so the matching log entry can be found quickly.
+
 ### Health Check
 ```http
-GET /api/health
+GET /api/v1/health
 ```
 **Response**: `{ "status": "ok", "uptime": 1234.56 }`
 
@@ -232,7 +275,7 @@ GET /api/health
 
 #### List Leads
 ```http
-GET /api/leads?page=1&limit=10&status=NEW&search=John
+GET /api/v1/leads?page=1&limit=10&status=NEW&search=John
 ```
 **Query Parameters**:
 - `page` (optional): Page number (default: 1)
@@ -242,12 +285,12 @@ GET /api/leads?page=1&limit=10&status=NEW&search=John
 
 #### Get Lead Details
 ```http
-GET /api/leads/:id
+GET /api/v1/leads/:id
 ```
 
 #### Create Lead
 ```http
-POST /api/leads
+POST /api/v1/leads
 Content-Type: application/json
 
 {
@@ -261,9 +304,42 @@ Content-Type: application/json
 }
 ```
 
+All lead endpoints require a bearer token. `POST`, `PATCH`, and `DELETE` operations are restricted to `ADMIN` and `MANAGER` roles.
+
+Example headers:
+
+```http
+Authorization: Bearer <JWT>
+X-Request-ID: 58d7c70d-d27f-4f0d-b3e4-7f8d5a4a8f6a
+```
+
+---
+
+## Deployment
+
+The repository now includes a production-oriented `docker-compose.yml` with Postgres, Redis, the API, Prometheus, and Grafana. Use it as the baseline for Render, Railway, Fly.io, or AWS ECS deployments.
+
+### Local Stack
+
+```bash
+docker compose up --build
+```
+
+This starts:
+- API on `http://localhost:3000`
+- Swagger on `http://localhost:3000/docs`
+- Prometheus on `http://localhost:9090`
+- Grafana on `http://localhost:3001`
+
+Default Grafana credentials are `admin` / `admin` for the local stack only.
+
+Deployment notes:
+- The backend shuts down cleanly on `SIGINT` and `SIGTERM` by stopping the HTTP server, disconnecting Prisma, and flushing logs.
+- The production image is built from [backend/Dockerfile](backend/Dockerfile).
+
 #### Update Lead
 ```http
-PATCH /api/leads/:id
+PATCH /api/v1/leads/:id
 Content-Type: application/json
 
 {
@@ -274,7 +350,7 @@ Content-Type: application/json
 
 #### Update Lead Status
 ```http
-PATCH /api/leads/:id/status
+PATCH /api/v1/leads/:id/status
 Content-Type: application/json
 
 {
@@ -285,7 +361,7 @@ Content-Type: application/json
 
 #### Delete Lead
 ```http
-DELETE /api/leads/:id
+DELETE /api/v1/leads/:id
 ```
 
 ---
@@ -364,7 +440,7 @@ npm run test:coverage
 describe("Lead Controller", () => {
   it("should create a lead with valid data", async () => {
     const response = await request(app)
-      .post("/api/leads")
+      .post("/api/v1/leads")
       .send({
         firstName: "John",
         lastName: "Doe",
@@ -442,6 +518,13 @@ Manages lead origin sources with automatic creation on first use.
 | `PORT` | Server port | No (default: 3000) |
 | `NODE_ENV` | Environment mode | No (default: development) |
 | `DATABASE_URL` | PostgreSQL connection string | Yes |
+| `JWT_SECRET` | JWT signing secret | No (use a strong secret in production) |
+| `JWT_EXPIRES_IN` | JWT token lifetime | No (default: `1h`) |
+| `REDIS_URL` | Redis connection string | No |
+| `CORS_ORIGINS` | Allowed CORS origins, comma-separated | No |
+| `RATE_LIMIT_WINDOW_MS` | Rate-limit window in milliseconds | No |
+| `RATE_LIMIT_MAX` | API requests per IP per window | No |
+| `AUTH_RATE_LIMIT_MAX` | Login attempts per IP per window | No |
 
 ---
 
@@ -451,7 +534,7 @@ Build and run with Docker:
 
 ```bash
 # Build image
-docker build -t vehicle-lead-capture:latest .
+docker build -t vehicle-lead-capture:latest ./backend
 
 # Run container
 docker run -e DATABASE_URL=postgresql://... -p 3000:3000 vehicle-lead-capture:latest
@@ -477,6 +560,13 @@ docker run -e DATABASE_URL=postgresql://... -p 3000:3000 vehicle-lead-capture:la
 - Input validation via Zod
 - SQL injection prevention via ORM
 - CORS configuration
+- Rate limiting and JWT authorization
+
+✅ **Operations**
+- Request IDs and structured correlation logs
+- Graceful shutdown handling
+- Configuration validation at startup
+- Prometheus and Grafana observability
 
 ✅ **Testing**
 - Integration test coverage
